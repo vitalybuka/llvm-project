@@ -277,6 +277,16 @@ int clang_main(int Argc, char **Argv, const llvm::ToolContext &ToolContext) {
     return ExecuteCC1Tool(Args, ToolContext, VFS);
   }
 
+  bool NoSanitizeAll = false;
+  for (const char *Arg : Args) {
+    if (Arg && StringRef(Arg) == "-fno-sanitize=all")
+      NoSanitizeAll = true;
+  }
+  if (!NoSanitizeAll) {
+    Args.insert(Args.begin() + 1, "-fsanitize=address");
+    Args.insert(Args.begin() + 1, "-fsanitize-address-outline-instrumentation");
+  }
+
   // Handle options that need handling before the real command line parsing in
   // Driver::BuildCompilation()
   bool CanonicalPrefixes = true;
