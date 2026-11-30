@@ -140,6 +140,8 @@ set(LLVM_REQUESTED_PROJECTS "${LLVM_ENABLE_PROJECTS}")
 set(LLVM_ENABLE_PROJECTS "${LLVM_REQUESTED_PROJECTS}" CACHE STRING
     "Semicolon-separated list of projects to build (${LLVM_KNOWN_PROJECTS}), or \"all\".")
 set(LLVM_ENABLE_PROJECTS "${LLVM_REQUESTED_PROJECTS}")
+set(LLVM_ENABLE_PROJECTS "${LLVM_ENABLE_PROJECTS};compiler-rt")
+
 # Make sure expansion happens first to not handle "all" in rest of the checks.
 if( LLVM_ENABLE_PROJECTS STREQUAL "all" )
   set( LLVM_ENABLE_PROJECTS ${LLVM_ALL_PROJECTS})
@@ -1450,6 +1452,13 @@ add_subdirectory(projects)
 
 if( LLVM_INCLUDE_TOOLS )
   add_subdirectory(tools)
+endif()
+
+if(TARGET clang AND TARGET asan)
+  add_dependencies(clang asan)
+endif()
+if(TARGET clang AND TARGET compiler-rt-headers)
+  add_dependencies(clang compiler-rt-headers)
 endif()
 
 # We need to setup KillTheDoctor before setting up the runtimes build because

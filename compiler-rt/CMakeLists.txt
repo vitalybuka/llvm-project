@@ -24,6 +24,13 @@ if (CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR OR COMPILER_RT_STANDALONE
   set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 endif()
 
+if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+  string(APPEND CMAKE_C_FLAGS " -fno-sanitize=all -fno-lto")
+  string(APPEND CMAKE_CXX_FLAGS " -fno-sanitize=all -fno-lto")
+  string(APPEND CMAKE_SHARED_LINKER_FLAGS " -fno-sanitize=all -fno-lto")
+  string(APPEND CMAKE_EXE_LINKER_FLAGS " -fno-sanitize=all -fno-lto")
+endif()
+
 # Add path for custom compiler-rt modules.
 list(INSERT CMAKE_MODULE_PATH 0
   "${CMAKE_CURRENT_SOURCE_DIR}/cmake"
