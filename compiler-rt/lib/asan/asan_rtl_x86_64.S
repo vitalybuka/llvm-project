@@ -14,8 +14,9 @@
 #define CLABEL(reg, op, s, i) NAME(.check, reg, op, s, i)
 #define FLABEL(reg, op, s, i) NAME(.fail, reg, op, s, i)
 
-#define BEGINF(reg, op, s, i) \
+#define BEGINF(reg, op, s, i, align) \
 .section .text.FNAME(reg, op, s, i),"ax",@progbits ;\
+.p2align align ;\
 .globl  FNAME(reg, op, s, i) ;\
 .hidden  FNAME(reg, op, s, i) ;\
 ASM_TYPE_FUNCTION(FNAME(reg, op, s, i)) ;\
@@ -68,20 +69,23 @@ CLABEL(reg, op, 4, i): ;\
         mov    %##reg,%rdi ;\
         jmp    __asan_report_##op##4_asm ;\
 
+// Align 1/2/4-byte thunks to 64 bytes (2^6): they are >32 bytes due to the
+// partial-granule check, so 64-byte alignment keeps each thunk in one cache
+// line without increasing stride.
 #define ASAN_MEMORY_ACCESS_CALLBACK_ADD_1(reg, op) \
-BEGINF(reg, op, 1, add) ;\
+BEGINF(reg, op, 1, add, 6) ;\
         ASAN_MEMORY_ACCESS_INITIAL_CHECK_ADD(reg, op, 1) ;\
         ASAN_MEMORY_ACCESS_EXTRA_CHECK_1(reg, op, add) ;\
 ENDF
 
 #define ASAN_MEMORY_ACCESS_CALLBACK_ADD_2(reg, op) \
-BEGINF(reg, op, 2, add) ;\
+BEGINF(reg, op, 2, add, 6) ;\
         ASAN_MEMORY_ACCESS_INITIAL_CHECK_ADD(reg, op, 2) ;\
         ASAN_MEMORY_ACCESS_EXTRA_CHECK_2(reg, op, add) ;\
 ENDF
 
 #define ASAN_MEMORY_ACCESS_CALLBACK_ADD_4(reg, op) \
-BEGINF(reg, op, 4, add) ;\
+BEGINF(reg, op, 4, add, 6) ;\
         ASAN_MEMORY_ACCESS_INITIAL_CHECK_ADD(reg, op, 4) ;\
         ASAN_MEMORY_ACCESS_EXTRA_CHECK_4(reg, op, add) ;\
 ENDF
@@ -104,14 +108,16 @@ FLABEL(reg, op, s, i): ;\
         mov    %##reg,%rdi ;\
         jmp    __asan_report_##op##s##_asm;\
 
+// Align 8/16-byte thunks to 32 bytes (2^5): their fast path fits in 32 bytes
+// (and the full thunk for 32-bit shadow offsets), packing two per cache line.
 #define ASAN_MEMORY_ACCESS_CALLBACK_ADD_8(reg, op) \
-BEGINF(reg, op, 8, add) ;\
+BEGINF(reg, op, 8, add, 5) ;\
         ASAN_MEMORY_ACCESS_CHECK_ADD(reg, op, 8, cmpb) ;\
         ASAN_MEMORY_ACCESS_FAIL(reg, op, 8, add) ;\
 ENDF
 
 #define ASAN_MEMORY_ACCESS_CALLBACK_ADD_16(reg, op) \
-BEGINF(reg, op, 16, add) ;\
+BEGINF(reg, op, 16, add, 5) ;\
         ASAN_MEMORY_ACCESS_CHECK_ADD(reg, op, 16, cmpw) ;\
         ASAN_MEMORY_ACCESS_FAIL(reg, op, 16, add) ;\
 ENDF
