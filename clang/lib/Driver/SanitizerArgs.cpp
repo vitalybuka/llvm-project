@@ -1682,6 +1682,10 @@ void SanitizerArgs::addArgs(const ToolChain &TC, const llvm::opt::ArgList &Args,
   if (AsanOutlineInstrumentation) {
     CmdArgs.push_back("-mllvm");
     CmdArgs.push_back("-asan-instrumentation-with-call-threshold=0");
+    if (TC.getTriple().isX86_64() && TC.getTriple().isOSBinFormatELF()) {
+      CmdArgs.push_back("-mllvm");
+      CmdArgs.push_back("-asan-optimize-callbacks");
+    }
   }
 
   if (!TysanOutlineInstrumentation) {
